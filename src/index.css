@@ -1,0 +1,47 @@
+@import "tailwindcss";
+
+@layer base {
+  :root {
+    --bg-ivory: #faf7f0;
+    --surface-cream: #f3ede2;
+    --surface-elevated: #fffdf9;
+    --ink-primary: #1f1a16;
+    --ink-secondary: #4e463e;
+    --ink-muted: #6c6258;
+    --accent-orange: #c2410c;
+    --accent-orange-hover: #9a3412;
+    --border-hairline: #e4dccf;
+  }
+
+  html {
+    background-color: var(--bg-ivory);
+    color: var(--ink-primary);
+    font-family: "IBM Plex Sans KR", "Outfit", -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", sans-serif;
+    scroll-behavior: smooth;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    html {
+      scroll-behavior: auto;
+    }
+  }
+
+  body {
+    margin: 0;
+    background-color: var(--bg-ivory);
+    color: var(--ink-primary);
+    overflow-x: hidden;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--accent-orange);
+    outline-offset: 3px;
+  }
+}
+
+.font-display-num {
+  font-family: "Outfit", "IBM Plex Sans KR", sans-serif;
+  font-variant-numeric: tabular-nums;
+}

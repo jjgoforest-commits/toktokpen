@@ -1,0 +1,6 @@
+{
+  "name": "톡톡펜 제품·체험 안내",
+  "description": "톡톡펜 제품 특징과 소리 카드 체험 참여 방법을 한 페이지에서 확인하는 시범 웹사이트입니다.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

@@ -1,0 +1,567 @@
+import {useEffect, useRef, useState} from 'react';
+import {
+  ArrowDown,
+  ExternalLink,
+  ImageOff,
+  Volume2,
+  X,
+  ZoomIn,
+} from 'lucide-react';
+import {
+  CARD_CHARACTER_IMAGE,
+  EXPERIENCE_DATA,
+  EXTERNAL_PURCHASE_URL,
+  HARDWARE_IMAGE,
+  HERO_IMAGE,
+  PEN_LINEUP_IMAGE,
+  PRODUCT_DATA,
+  VisualAsset,
+  isValidHttpsUrl,
+} from './config/siteConfig';
+
+function scrollToSection(sectionId: string) {
+  const target = document.getElementById(sectionId);
+  if (!target) {
+    return;
+  }
+
+  const prefersReducedMotion =
+    typeof window !== 'undefined' &&
+    window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  target.scrollIntoView({
+    behavior: prefersReducedMotion ? 'auto' : 'smooth',
+    block: 'start',
+  });
+
+  target.focus({preventScroll: true});
+}
+
+interface AssetImageProps {
+  asset: VisualAsset;
+  maxHeightClass: string;
+  onInspect: (asset: VisualAsset) => void;
+}
+
+function AssetImageFrame({
+  asset,
+  maxHeightClass,
+  onInspect,
+}: AssetImageProps) {
+  const [failed, setFailed] = useState(false);
+
+  if (failed) {
+    return (
+      <div
+        role="img"
+        aria-label={asset.fallbackText}
+        className="w-full py-12 px-4 flex flex-col items-center justify-center gap-3 text-center"
+      >
+        <div className="w-11 h-11 rounded-xl bg-[#faf7f0] border border-[#e4dccf] flex items-center justify-center text-[#6c6258]">
+          <ImageOff className="w-5 h-5" aria-hidden="true" />
+        </div>
+        <p className="text-sm sm:text-base font-semibold text-[#1f1a16]">
+          {asset.fallbackText}
+        </p>
+      </div>
+    );
+  }
+
+  return (
+    <button
+      type="button"
+      onClick={() => onInspect(asset)}
+      aria-label={`${asset.title} 크게 보기`}
+      className="group relative w-full flex items-center justify-center cursor-zoom-in focus-visible:rounded-xl"
+    >
+      <img
+        src={asset.src}
+        alt={asset.alt}
+        referrerPolicy="no-referrer"
+        onError={() => setFailed(true)}
+        className={`block w-auto h-auto max-w-full ${maxHeightClass} object-contain transition-transform duration-200 group-hover:scale-[1.015]`}
+      />
+      <span
+        aria-hidden="true"
+        className="absolute bottom-2 right-2 w-9 h-9 rounded-lg bg-[#fffdf9]/90 border border-[#e4dccf] flex items-center justify-center text-[#4e463e] opacity-85 group-hover:opacity-100 transition-opacity"
+      >
+        <ZoomIn className="w-4 h-4" />
+      </span>
+    </button>
+  );
+}
+
+function ThumbnailButton({
+  asset,
+  onInspect,
+}: {
+  asset: VisualAsset;
+  onInspect: (asset: VisualAsset) => void;
+}) {
+  const [failed, setFailed] = useState(false);
+
+  return (
+    <button
+      type="button"
+      onClick={() => onInspect(asset)}
+      aria-label={`${asset.title} 크게 보기`}
+      className="min-h-[56px] rounded-xl bg-[#fffdf9] hover:bg-[#f3ede2] border border-[#e4dccf] p-1.5 flex items-center justify-center transition-colors cursor-pointer"
+    >
+      {failed ? (
+        <span className="text-[11px] font-medium text-[#6c6258] px-1 text-center leading-tight">
+          {asset.title}
+        </span>
+      ) : (
+        <img
+          src={asset.src}
+          alt={asset.title}
+          referrerPolicy="no-referrer"
+          onError={() => setFailed(true)}
+          className="w-auto h-12 max-w-full object-contain"
+        />
+      )}
+    </button>
+  );
+}
+
+const DEMO_TAP_PHRASES = [
+  '“톡! 반가워요, 톡톡펜 친구!”',
+  '“톡! 구름 별 캐릭터 소리가 재생되었어요.”',
+  '“톡! 한 번 더 누르면 반복해서 들을 수 있어요.”',
+] as const;
+
+export default function App() {
+  const [heroFailed, setHeroFailed] = useState(false);
+  const [activeAsset, setActiveAsset] = useState<VisualAsset | null>(null);
+  const [tapCount, setTapCount] = useState(0);
+  const closeButtonRef = useRef<HTMLButtonElement | null>(null);
+  const previousFocusRef = useRef<HTMLElement | null>(null);
+
+  const purchaseHref = EXTERNAL_PURCHASE_URL.trim();
+  const hasValidPurchaseUrl = isValidHttpsUrl(purchaseHref);
+
+  const openLightbox = (asset: VisualAsset) => {
+    previousFocusRef.current =
+      document.activeElement instanceof HTMLElement
+        ? document.activeElement
+        : null;
+    setActiveAsset(asset);
+  };
+
+  const closeLightbox = () => {
+    setActiveAsset(null);
+    previousFocusRef.current?.focus();
+  };
+
+  useEffect(() => {
+    if (!activeAsset) {
+      return;
+    }
+
+    closeButtonRef.current?.focus();
+
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        closeLightbox();
+      }
+    };
+
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [activeAsset]);
+
+  const galleryAssets: VisualAsset[] = [
+    HERO_IMAGE,
+    HARDWARE_IMAGE,
+    CARD_CHARACTER_IMAGE,
+    PEN_LINEUP_IMAGE,
+  ];
+
+  return (
+    <div className="min-h-screen flex flex-col bg-[#faf7f0] text-[#1f1a16]">
+      {/* 상단 바 */}
+      <header className="sticky top-0 z-30 w-full border-b border-[#e4dccf] bg-[#faf7f0]/95 backdrop-blur-sm">
+        <div className="mx-auto max-w-5xl px-4 sm:px-6 py-3.5 flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
+          <h1 className="text-base sm:text-lg font-bold tracking-tight text-[#1f1a16] whitespace-nowrap shrink-0">
+            톡톡펜 제품·체험 안내
+          </h1>
+          <span className="text-xs sm:text-sm font-medium text-[#6c6258] whitespace-nowrap shrink-0">
+            연습용 시범 사이트
+          </span>
+        </div>
+      </header>
+
+      <main className="flex-1 w-full">
+        {/* 1. 첫 화면 (Hero) */}
+        <section
+          aria-labelledby="hero-heading"
+          className="mx-auto max-w-5xl px-4 sm:px-6 pt-6 pb-12 sm:pt-12 sm:pb-16"
+        >
+          <div className="grid grid-cols-1 md:grid-cols-12 md:items-center gap-7 md:gap-10">
+            {/* 대표 제품 이미지 - 원본 비율 유지 */}
+            <div className="md:col-span-5 flex justify-center">
+              <div className="w-full rounded-2xl bg-[#f3ede2] border border-[#e4dccf] p-4 sm:p-6 flex flex-col items-center justify-center min-h-[260px]">
+                {heroFailed ? (
+                  <div
+                    role="img"
+                    aria-label={HERO_IMAGE.fallbackText}
+                    className="flex flex-col items-center justify-center gap-3 py-14 px-4 text-center"
+                  >
+                    <div className="w-12 h-12 rounded-xl bg-[#faf7f0] border border-[#e4dccf] flex items-center justify-center text-[#6c6258]">
+                      <ImageOff className="w-5 h-5" aria-hidden="true" />
+                    </div>
+                    <p className="text-base font-semibold text-[#1f1a16]">
+                      {HERO_IMAGE.fallbackText}
+                    </p>
+                  </div>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={() => openLightbox(HERO_IMAGE)}
+                    aria-label={`${HERO_IMAGE.title} 크게 보기`}
+                    className="group relative w-full flex items-center justify-center cursor-zoom-in focus-visible:rounded-xl"
+                  >
+                    <img
+                      src={HERO_IMAGE.src}
+                      alt={HERO_IMAGE.alt}
+                      referrerPolicy="no-referrer"
+                      onError={() => setHeroFailed(true)}
+                      className="block w-auto h-auto max-w-full max-h-[380px] sm:max-h-[440px] object-contain transition-transform duration-200 group-hover:scale-[1.015]"
+                    />
+                    <span
+                      aria-hidden="true"
+                      className="absolute bottom-1 right-1 w-9 h-9 rounded-lg bg-[#fffdf9]/90 border border-[#e4dccf] flex items-center justify-center text-[#4e463e] opacity-85 group-hover:opacity-100 transition-opacity"
+                    >
+                      <ZoomIn className="w-4 h-4" />
+                    </span>
+                  </button>
+                )}
+              </div>
+            </div>
+
+            {/* 헤드라인 & 지정 순서 버튼 */}
+            <div className="md:col-span-7 flex flex-col items-start">
+              <p className="text-xs sm:text-sm font-medium text-[#6c6258] mb-3">
+                {PRODUCT_DATA.name} · {PRODUCT_DATA.modelName}
+              </p>
+
+              <h2
+                id="hero-heading"
+                className="text-2xl sm:text-4xl font-bold leading-snug sm:leading-tight tracking-tight text-[#1f1a16] [text-wrap:balance] mb-6"
+              >
+                제품 소개부터 체험 참여 방법까지 한곳에서 확인하세요.
+              </h2>
+
+              <div className="w-full flex flex-col sm:flex-row items-stretch sm:items-center gap-3 mb-7">
+                <button
+                  type="button"
+                  onClick={() => scrollToSection('experience')}
+                  className="min-h-[48px] px-6 py-3 rounded-xl bg-[#c2410c] hover:bg-[#9a3412] active:scale-[0.99] text-white text-base font-semibold inline-flex items-center justify-center gap-2 transition-colors cursor-pointer whitespace-nowrap shrink-0"
+                >
+                  <span>체험 안내 보기</span>
+                  <ArrowDown className="w-4 h-4 shrink-0" aria-hidden="true" />
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => scrollToSection('product')}
+                  className="min-h-[48px] px-6 py-3 rounded-xl bg-[#fffdf9] hover:bg-[#f3ede2] active:scale-[0.99] text-[#1f1a16] border border-[#cfc5b5] text-base font-semibold inline-flex items-center justify-center gap-2 transition-colors cursor-pointer whitespace-nowrap shrink-0"
+                >
+                  <span>제품 살펴보기</span>
+                </button>
+              </div>
+
+              {/* 4종 비주얼 썸네일 스트립 */}
+              <div className="w-full pt-5 border-t border-[#e4dccf]">
+                <p className="text-xs font-medium text-[#6c6258] mb-2.5">
+                  제품 · 체험 비주얼 모아보기 (눌러서 크게 보기)
+                </p>
+                <div className="grid grid-cols-4 gap-2.5">
+                  {galleryAssets.map((item) => (
+                    <ThumbnailButton
+                      key={item.id}
+                      asset={item}
+                      onInspect={openLightbox}
+                    />
+                  ))}
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        {/* 구분선 */}
+        <div className="mx-auto max-w-5xl px-4 sm:px-6">
+          <div className="border-t border-[#e4dccf]" />
+        </div>
+
+        {/* 2. 체험 안내 섹션 */}
+        <section
+          id="experience"
+          tabIndex={-1}
+          aria-labelledby="experience-heading"
+          className="mx-auto max-w-5xl px-4 sm:px-6 py-12 sm:py-16 scroll-mt-16 focus:outline-none"
+        >
+          <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 mb-6">
+            <h2
+              id="experience-heading"
+              className="text-xl sm:text-2xl font-bold tracking-tight text-[#1f1a16]"
+            >
+              체험 안내
+            </h2>
+            <span className="text-xs sm:text-sm font-medium text-[#6c6258]">
+              시범용 가상 정보
+            </span>
+          </div>
+
+          <div className="rounded-2xl bg-[#fffdf9] border border-[#e4dccf] p-5 sm:p-8">
+            <div className="pb-5 mb-6 border-b border-[#e4dccf]">
+              <p className="text-xs font-medium text-[#6c6258] mb-1.5">
+                체험 이름
+              </p>
+              <h3 className="text-lg sm:text-2xl font-bold text-[#1f1a16]">
+                {EXPERIENCE_DATA.title}
+              </h3>
+            </div>
+
+            <dl className="grid grid-cols-1 md:grid-cols-3 gap-6 md:gap-8">
+              {EXPERIENCE_DATA.details.map((item) => (
+                <div key={item.label} className="flex flex-col gap-1.5">
+                  <dt className="text-sm font-semibold text-[#c2410c]">
+                    {item.label}
+                  </dt>
+                  <dd className="text-[15px] sm:text-base leading-relaxed text-[#2d2620]">
+                    {item.value}
+                  </dd>
+                </div>
+              ))}
+            </dl>
+          </div>
+
+          {/* 체험 비주얼 프리뷰: 캐릭터 카드 & 사운드 펜 레퍼런스 */}
+          <div className="mt-6 grid grid-cols-1 md:grid-cols-2 gap-6">
+            {/* 캐릭터 카드 인터랙티브 프리뷰 */}
+            <div className="rounded-2xl bg-[#fffdf9] border border-[#e4dccf] p-5 sm:p-6 flex flex-col justify-between gap-4">
+              <div className="pb-3 border-b border-[#e4dccf]">
+                <p className="text-xs font-medium text-[#6c6258] mb-1">
+                  체험 카드 미리보기 · 시범 화면
+                </p>
+                <h3 className="text-base sm:text-lg font-bold text-[#1f1a16]">
+                  {CARD_CHARACTER_IMAGE.title}
+                </h3>
+              </div>
+
+              <div className="py-2 flex items-center justify-center min-h-[190px]">
+                <AssetImageFrame
+                  asset={CARD_CHARACTER_IMAGE}
+                  maxHeightClass="max-h-[180px]"
+                  onInspect={openLightbox}
+                />
+              </div>
+
+              <div className="pt-3 border-t border-[#e4dccf] flex flex-col gap-2.5">
+                <button
+                  type="button"
+                  onClick={() => setTapCount((prev) => prev + 1)}
+                  className="min-h-[44px] px-4 py-2.5 rounded-xl bg-[#f3ede2] hover:bg-[#ebe2d2] text-sm font-semibold text-[#1f1a16] inline-flex items-center justify-center gap-2 transition-colors cursor-pointer"
+                >
+                  <Volume2
+                    className="w-4 h-4 text-[#c2410c] shrink-0"
+                    aria-hidden="true"
+                  />
+                  <span>그림 카드 톡 눌러보기 (시범 동작)</span>
+                </button>
+                <p className="text-xs sm:text-sm text-[#4e463e] min-h-[20px]">
+                  {tapCount > 0
+                    ? DEMO_TAP_PHRASES[(tapCount - 1) % DEMO_TAP_PHRASES.length]
+                    : CARD_CHARACTER_IMAGE.caption}
+                </p>
+              </div>
+            </div>
+
+            {/* 사운드 펜 라인업 참고 이미지 */}
+            <div className="rounded-2xl bg-[#fffdf9] border border-[#e4dccf] p-5 sm:p-6 flex flex-col justify-between gap-4">
+              <div className="pb-3 border-b border-[#e4dccf]">
+                <p className="text-xs font-medium text-[#6c6258] mb-1">
+                  체험 기기 참고 · 시범 화면
+                </p>
+                <h3 className="text-base sm:text-lg font-bold text-[#1f1a16]">
+                  {PEN_LINEUP_IMAGE.title}
+                </h3>
+              </div>
+
+              <div className="py-2 flex items-center justify-center min-h-[190px]">
+                <AssetImageFrame
+                  asset={PEN_LINEUP_IMAGE}
+                  maxHeightClass="max-h-[180px]"
+                  onInspect={openLightbox}
+                />
+              </div>
+
+              <p className="pt-3 border-t border-[#e4dccf] text-xs sm:text-sm text-[#4e463e] leading-relaxed">
+                {PEN_LINEUP_IMAGE.caption}
+              </p>
+            </div>
+          </div>
+        </section>
+
+        {/* 구분선 */}
+        <div className="mx-auto max-w-5xl px-4 sm:px-6">
+          <div className="border-t border-[#e4dccf]" />
+        </div>
+
+        {/* 3. 제품 소개 섹션 */}
+        <section
+          id="product"
+          tabIndex={-1}
+          aria-labelledby="product-heading"
+          className="mx-auto max-w-5xl px-4 sm:px-6 py-12 sm:py-16 scroll-mt-16 focus:outline-none"
+        >
+          <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 mb-6">
+            <h2
+              id="product-heading"
+              className="text-xl sm:text-2xl font-bold tracking-tight text-[#1f1a16]"
+            >
+              제품 소개
+            </h2>
+            <span className="text-xs sm:text-sm font-medium text-[#6c6258]">
+              시범용 가상 정보
+            </span>
+          </div>
+
+          <div className="rounded-2xl bg-[#fffdf9] border border-[#e4dccf] p-5 sm:p-8 space-y-8">
+            <div className="pb-5 border-b border-[#e4dccf] flex flex-col sm:flex-row sm:items-baseline sm:justify-between gap-1">
+              <div>
+                <p className="text-xs font-medium text-[#6c6258] mb-1">
+                  모델명
+                </p>
+                <h3 className="text-lg sm:text-2xl font-bold text-[#1f1a16]">
+                  {PRODUCT_DATA.modelName}
+                </h3>
+              </div>
+              <p className="text-sm text-[#6c6258]">
+                제품명 · {PRODUCT_DATA.name}
+              </p>
+            </div>
+
+            {/* 하드웨어 다각도 디자인 쇼케이스 */}
+            <div className="space-y-3">
+              <div className="flex flex-wrap items-baseline justify-between gap-2">
+                <p className="text-sm font-semibold text-[#1f1a16]">
+                  {HARDWARE_IMAGE.title}
+                </p>
+                <span className="text-xs text-[#6c6258]">
+                  {HARDWARE_IMAGE.caption}
+                </span>
+              </div>
+              <div className="py-2 flex items-center justify-center">
+                <AssetImageFrame
+                  asset={HARDWARE_IMAGE}
+                  maxHeightClass="max-h-[340px]"
+                  onInspect={openLightbox}
+                />
+              </div>
+            </div>
+
+            <ol className="grid grid-cols-1 md:grid-cols-3 gap-6 md:gap-8 pt-6 border-t border-[#e4dccf]">
+              {PRODUCT_DATA.features.map((feature, index) => (
+                <li key={feature} className="flex flex-col gap-2">
+                  <span className="font-display-num text-sm font-bold text-[#c2410c]">
+                    0{index + 1}
+                  </span>
+                  <p className="text-[15px] sm:text-base leading-relaxed text-[#2d2620]">
+                    {feature}
+                  </p>
+                </li>
+              ))}
+            </ol>
+          </div>
+
+          {/* 제품 소개 아래: 구매처 보기 */}
+          <div className="mt-6 rounded-2xl bg-[#f3ede2] border border-[#e4dccf] p-5 sm:p-6">
+            {hasValidPurchaseUrl ? (
+              <div className="flex flex-col sm:flex-row sm:items-center gap-3 sm:gap-4">
+                <a
+                  href={purchaseHref}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="min-h-[48px] px-6 py-3 rounded-xl bg-[#c2410c] hover:bg-[#9a3412] active:scale-[0.99] text-white text-base font-semibold inline-flex items-center justify-center gap-2 transition-colors whitespace-nowrap shrink-0"
+                >
+                  <span>구매처 보기</span>
+                  <ExternalLink
+                    className="w-4 h-4 shrink-0"
+                    aria-hidden="true"
+                  />
+                  <span className="sr-only"> (새 탭에서 열림)</span>
+                </a>
+                <p className="text-sm sm:text-[15px] text-[#4e463e] leading-relaxed">
+                  연결 테스트용 예시 페이지가 열립니다.
+                </p>
+              </div>
+            ) : (
+              <p className="text-base font-semibold text-[#4e463e]">
+                구매처 링크를 준비 중입니다.
+              </p>
+            )}
+          </div>
+        </section>
+      </main>
+
+      {/* 하단 푸터 */}
+      <footer className="w-full border-t border-[#e4dccf] bg-[#f3ede2]/70">
+        <div className="mx-auto max-w-5xl px-4 sm:px-6 py-6 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 text-xs sm:text-sm text-[#6c6258]">
+          <p className="font-semibold text-[#4e463e]">연습용 예시 페이지</p>
+          <p>제품 사양과 체험 정보는 시범용으로 구성했습니다.</p>
+        </div>
+      </footer>
+
+      {/* 이미지 크게 보기 모달 */}
+      {activeAsset && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="lightbox-title"
+          onClick={closeLightbox}
+          className="fixed inset-0 z-50 bg-[#1f1a16]/70 backdrop-blur-xs p-4 flex items-center justify-center"
+        >
+          <div
+            onClick={(event) => event.stopPropagation()}
+            className="w-full max-w-2xl rounded-2xl bg-[#faf7f0] border border-[#e4dccf] p-4 sm:p-6 flex flex-col gap-4 max-h-[90vh]"
+          >
+            <div className="flex items-start justify-between gap-4">
+              <div>
+                <h3
+                  id="lightbox-title"
+                  className="text-base sm:text-lg font-bold text-[#1f1a16]"
+                >
+                  {activeAsset.title}
+                </h3>
+                <p className="text-xs sm:text-sm text-[#6c6258] mt-0.5">
+                  {activeAsset.caption}
+                </p>
+              </div>
+              <button
+                ref={closeButtonRef}
+                type="button"
+                onClick={closeLightbox}
+                aria-label="이미지 크게 보기 닫기"
+                className="min-w-[44px] min-h-[44px] rounded-xl bg-[#fffdf9] hover:bg-[#f3ede2] border border-[#e4dccf] flex items-center justify-center text-[#1f1a16] transition-colors cursor-pointer shrink-0"
+              >
+                <X className="w-5 h-5" aria-hidden="true" />
+              </button>
+            </div>
+
+            <div className="py-2 flex items-center justify-center overflow-hidden">
+              <img
+                src={activeAsset.src}
+                alt={activeAsset.alt}
+                referrerPolicy="no-referrer"
+                className="w-auto h-auto max-w-full max-h-[65vh] object-contain"
+              />
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
