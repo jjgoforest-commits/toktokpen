@@ -140,6 +140,22 @@ export default function App() {
   const purchaseHref = EXTERNAL_PURCHASE_URL.trim();
   const hasValidPurchaseUrl = isValidHttpsUrl(purchaseHref);
 
+  useEffect(() => {
+    const currentUrl = window.location.origin + window.location.pathname;
+    if (!document.querySelector('link[rel="canonical"]')) {
+      const link = document.createElement('link');
+      link.rel = 'canonical';
+      link.href = currentUrl;
+      document.head.appendChild(link);
+    }
+    if (!document.querySelector('meta[property="og:url"]')) {
+      const meta = document.createElement('meta');
+      meta.setAttribute('property', 'og:url');
+      meta.content = currentUrl;
+      document.head.appendChild(meta);
+    }
+  }, []);
+
   const openLightbox = (asset: VisualAsset) => {
     previousFocusRef.current =
       document.activeElement instanceof HTMLElement
