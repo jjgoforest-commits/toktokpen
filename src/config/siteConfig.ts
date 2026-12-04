@@ -42,6 +42,21 @@ export const HERO_IMAGE: VisualAsset = {
   fallbackText: '톡톡펜 제품 이미지',
 };
 
+export const COMPARISON_IMAGES = {
+  before: {
+    src: '/assets/aistudio/before_design_sketch.webp',
+    alt: '미래형 쿠페 연필 디자인 시안',
+    label: '디자인 시안',
+    fallbackText: '이미지를 불러오지 못했습니다',
+  },
+  after: {
+    src: '/assets/aistudio/after_coupe_render.webp',
+    alt: '미래형 쿠페 실사 렌더링',
+    label: '실제 완성품',
+    fallbackText: '이미지를 불러오지 못했습니다',
+  },
+} as const;
+
 export const HARDWARE_IMAGE: VisualAsset = {
   id: 'gd-pen-hardware',
   src: '/assets/aistudio/gd_pen_____8ce119f3.png',
@@ -98,3 +113,53 @@ export const EXPERIENCE_DATA = {
     },
   ],
 } as const;
+
+export const OPEN_GRAPH_DATA = {
+  siteName: '톡톡펜 제품·체험 안내',
+  title: '톡톡펜 제품·체험 안내 – 톡톡펜 스타터 및 소리 카드 체험',
+  description:
+    '제품 소개부터 체험 참여 방법까지 한곳에서 확인하세요. 톡톡펜 스타터 특징과 소리 카드 체험 안내 페이지입니다.',
+  image: '/assets/aistudio/gd_pen_____8ce119f3.png',
+  imageAlt: '톡톡펜 스타터 제품 다각도 디자인 및 소리 카드 체험 안내 대표 이미지',
+} as const;
+
+export const BACKGROUND_MUSIC = {
+  src: '/assets/aistudio/________48de5a5d.mp3',
+  label: '배경음악',
+} as const;
+
+export interface MenuFlipCardItem {
+  id: 'gd-glow-pen' | 'gajapang-pen' | 'rainbow-pen' | 'experience-cards';
+  name: string;
+  subName?: string;
+  description: string;
+  price: string;
+}
+
+export const MENU_FLIP_CARDS: readonly MenuFlipCardItem[] = [
+  {
+    id: 'gd-glow-pen',
+    name: 'GD 발광펜',
+    description: '빛과 소리로 배우는 펜',
+    price: '55,500원',
+  },
+  {
+    id: 'gajapang-pen',
+    name: '가자팡펜',
+    description: '톡 누르면 소리가 나요',
+    price: '43,000원',
+  },
+  {
+    id: 'rainbow-pen',
+    name: '무지개펜',
+    description: '다채로운 색감 사운드 펜',
+    price: '43,500원',
+  },
+  {
+    id: 'experience-cards',
+    name: '체험카드 set',
+    subName: '100장',
+    description: '그림·낱말 카드 풀세트',
+    price: '20,000원',
+  },
+] as const;

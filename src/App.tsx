@@ -1,6 +1,8 @@
 import {useEffect, useRef, useState} from 'react';
 import {
   ArrowDown,
+  Check,
+  Copy,
   ExternalLink,
   ImageOff,
   Volume2,
@@ -12,12 +14,16 @@ import {
   EXPERIENCE_DATA,
   EXTERNAL_PURCHASE_URL,
   HARDWARE_IMAGE,
-  HERO_IMAGE,
+  OPEN_GRAPH_DATA,
   PEN_LINEUP_IMAGE,
   PRODUCT_DATA,
   VisualAsset,
   isValidHttpsUrl,
 } from './config/siteConfig';
+import {BeforeAfterComparison} from './components/BeforeAfterComparison';
+import {BackgroundMusicBar} from './components/BackgroundMusicBar';
+import {TypingHeadline} from './components/TypingHeadline';
+import {FlipMenuCards} from './components/FlipMenuCards';
 
 function scrollToSection(sectionId: string) {
   const target = document.getElementById(sectionId);
@@ -91,39 +97,6 @@ function AssetImageFrame({
   );
 }
 
-function ThumbnailButton({
-  asset,
-  onInspect,
-}: {
-  asset: VisualAsset;
-  onInspect: (asset: VisualAsset) => void;
-}) {
-  const [failed, setFailed] = useState(false);
-
-  return (
-    <button
-      type="button"
-      onClick={() => onInspect(asset)}
-      aria-label={`${asset.title} 크게 보기`}
-      className="min-h-[56px] rounded-xl bg-[#fffdf9] hover:bg-[#f3ede2] border border-[#e4dccf] p-1.5 flex items-center justify-center transition-colors cursor-pointer"
-    >
-      {failed ? (
-        <span className="text-[11px] font-medium text-[#6c6258] px-1 text-center leading-tight">
-          {asset.title}
-        </span>
-      ) : (
-        <img
-          src={asset.src}
-          alt={asset.title}
-          referrerPolicy="no-referrer"
-          onError={() => setFailed(true)}
-          className="w-auto h-12 max-w-full object-contain"
-        />
-      )}
-    </button>
-  );
-}
-
 const DEMO_TAP_PHRASES = [
   '“톡! 반가워요, 톡톡펜 친구!”',
   '“톡! 구름 별 캐릭터 소리가 재생되었어요.”',
@@ -131,9 +104,21 @@ const DEMO_TAP_PHRASES = [
 ] as const;
 
 export default function App() {
-  const [heroFailed, setHeroFailed] = useState(false);
+  const [ogImageFailed, setOgImageFailed] = useState(false);
   const [activeAsset, setActiveAsset] = useState<VisualAsset | null>(null);
   const [tapCount, setTapCount] = useState(0);
+  const [copyStatus, setCopyStatus] = useState<'idle' | 'copied' | 'failed'>(
+    'idle',
+  );
+  const [ogMeta, setOgMeta] = useState({
+    siteName: OPEN_GRAPH_DATA.siteName as string,
+    title: OPEN_GRAPH_DATA.title as string,
+    description: OPEN_GRAPH_DATA.description as string,
+    image: OPEN_GRAPH_DATA.image as string,
+    imageAlt: OPEN_GRAPH_DATA.imageAlt as string,
+    url: '',
+    host: '',
+  });
   const closeButtonRef = useRef<HTMLButtonElement | null>(null);
   const previousFocusRef = useRef<HTMLElement | null>(null);
 
@@ -154,7 +139,35 @@ export default function App() {
       meta.content = currentUrl;
       document.head.appendChild(meta);
     }
+
+    const readMeta = (property: string, fallback: string) =>
+      document
+        .querySelector(`meta[property="${property}"]`)
+        ?.getAttribute('content') || fallback;
+
+    setOgMeta({
+      siteName: readMeta('og:site_name', OPEN_GRAPH_DATA.siteName),
+      title: readMeta('og:title', OPEN_GRAPH_DATA.title),
+      description: readMeta('og:description', OPEN_GRAPH_DATA.description),
+      image: readMeta('og:image', OPEN_GRAPH_DATA.image),
+      imageAlt: readMeta('og:image:alt', OPEN_GRAPH_DATA.imageAlt),
+      url: readMeta('og:url', currentUrl),
+      host: window.location.host,
+    });
   }, []);
+
+  const handleCopyShareUrl = async () => {
+    const targetUrl =
+      ogMeta.url || window.location.origin + window.location.pathname;
+    try {
+      await navigator.clipboard.writeText(targetUrl);
+      setCopyStatus('copied');
+      window.setTimeout(() => setCopyStatus('idle'), 2500);
+    } catch {
+      setCopyStatus('failed');
+      window.setTimeout(() => setCopyStatus('idle'), 2500);
+    }
+  };
 
   const openLightbox = (asset: VisualAsset) => {
     previousFocusRef.current =
@@ -186,13 +199,6 @@ export default function App() {
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, [activeAsset]);
 
-  const galleryAssets: VisualAsset[] = [
-    HERO_IMAGE,
-    HARDWARE_IMAGE,
-    CARD_CHARACTER_IMAGE,
-    PEN_LINEUP_IMAGE,
-  ];
-
   return (
     <div className="min-h-screen flex flex-col bg-[#faf7f0] text-[#1f1a16]">
       {/* 상단 바 */}
@@ -214,59 +220,24 @@ export default function App() {
           className="mx-auto max-w-5xl px-4 sm:px-6 pt-6 pb-12 sm:pt-12 sm:pb-16"
         >
           <div className="grid grid-cols-1 md:grid-cols-12 md:items-center gap-7 md:gap-10">
-            {/* 대표 제품 이미지 - 원본 비율 유지 */}
-            <div className="md:col-span-5 flex justify-center">
-              <div className="w-full rounded-2xl bg-[#f3ede2] border border-[#e4dccf] p-4 sm:p-6 flex flex-col items-center justify-center min-h-[260px]">
-                {heroFailed ? (
-                  <div
-                    role="img"
-                    aria-label={HERO_IMAGE.fallbackText}
-                    className="flex flex-col items-center justify-center gap-3 py-14 px-4 text-center"
-                  >
-                    <div className="w-12 h-12 rounded-xl bg-[#faf7f0] border border-[#e4dccf] flex items-center justify-center text-[#6c6258]">
-                      <ImageOff className="w-5 h-5" aria-hidden="true" />
-                    </div>
-                    <p className="text-base font-semibold text-[#1f1a16]">
-                      {HERO_IMAGE.fallbackText}
-                    </p>
-                  </div>
-                ) : (
-                  <button
-                    type="button"
-                    onClick={() => openLightbox(HERO_IMAGE)}
-                    aria-label={`${HERO_IMAGE.title} 크게 보기`}
-                    className="group relative w-full flex items-center justify-center cursor-zoom-in focus-visible:rounded-xl"
-                  >
-                    <img
-                      src={HERO_IMAGE.src}
-                      alt={HERO_IMAGE.alt}
-                      referrerPolicy="no-referrer"
-                      onError={() => setHeroFailed(true)}
-                      className="block w-auto h-auto max-w-full max-h-[380px] sm:max-h-[440px] object-contain transition-transform duration-200 group-hover:scale-[1.015]"
-                    />
-                    <span
-                      aria-hidden="true"
-                      className="absolute bottom-1 right-1 w-9 h-9 rounded-lg bg-[#fffdf9]/90 border border-[#e4dccf] flex items-center justify-center text-[#4e463e] opacity-85 group-hover:opacity-100 transition-opacity"
-                    >
-                      <ZoomIn className="w-4 h-4" />
-                    </span>
-                  </button>
-                )}
-              </div>
+            {/* 첫 화면 왼편: 디자인 시안 / 실사 렌더링 비교 */}
+            <div className="md:col-span-6 flex justify-center">
+              <BeforeAfterComparison />
             </div>
 
             {/* 헤드라인 & 지정 순서 버튼 */}
-            <div className="md:col-span-7 flex flex-col items-start">
+            <div className="md:col-span-6 flex flex-col items-start">
               <p className="text-xs sm:text-sm font-medium text-[#6c6258] mb-3">
                 {PRODUCT_DATA.name} · {PRODUCT_DATA.modelName}
               </p>
 
-              <h2
+              <TypingHeadline
                 id="hero-heading"
-                className="text-2xl sm:text-4xl font-bold leading-snug sm:leading-tight tracking-tight text-[#1f1a16] [text-wrap:balance] mb-6"
-              >
-                제품 소개부터 체험 참여 방법까지 한곳에서 확인하세요.
-              </h2>
+                text="톡톡펜을 체험하고 그 편리함으로 들어오세요"
+                charIntervalMs={120}
+                pauseAfterCompleteMs={2000}
+                className="text-2xl sm:text-4xl font-bold leading-snug sm:leading-tight tracking-tight text-[#1f1a16] mb-6"
+              />
 
               <div className="w-full flex flex-col sm:flex-row items-stretch sm:items-center gap-3 mb-7">
                 <button
@@ -287,21 +258,9 @@ export default function App() {
                 </button>
               </div>
 
-              {/* 4종 비주얼 썸네일 스트립 */}
-              <div className="w-full pt-5 border-t border-[#e4dccf]">
-                <p className="text-xs font-medium text-[#6c6258] mb-2.5">
-                  제품 · 체험 비주얼 모아보기 (눌러서 크게 보기)
-                </p>
-                <div className="grid grid-cols-4 gap-2.5">
-                  {galleryAssets.map((item) => (
-                    <ThumbnailButton
-                      key={item.id}
-                      asset={item}
-                      onInspect={openLightbox}
-                    />
-                  ))}
-                </div>
-              </div>
+              {/* 4종 3D 뒤집기 메뉴 카드 & 배경음악 바 */}
+              <FlipMenuCards />
+              <BackgroundMusicBar />
             </div>
           </div>
         </section>
@@ -519,6 +478,107 @@ export default function App() {
                 구매처 링크를 준비 중입니다.
               </p>
             )}
+          </div>
+        </section>
+
+        {/* 구분선 */}
+        <div className="mx-auto max-w-5xl px-4 sm:px-6">
+          <div className="border-t border-[#e4dccf]" />
+        </div>
+
+        {/* 4. 오픈 그래프 공유 카드 미리보기 */}
+        <section
+          id="open-graph-preview"
+          aria-labelledby="og-heading"
+          className="mx-auto max-w-5xl px-4 sm:px-6 py-12 sm:py-16"
+        >
+          <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 mb-6">
+            <h2
+              id="og-heading"
+              className="text-xl sm:text-2xl font-bold tracking-tight text-[#1f1a16]"
+            >
+              공유 미리보기
+            </h2>
+            <span className="text-xs sm:text-sm font-medium text-[#6c6258]">
+              Open Graph 카드
+            </span>
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-12 gap-6 md:gap-8 md:items-center">
+            {/* 실제 SNS 링크 공유 카드 형태 */}
+            <article className="md:col-span-7 rounded-2xl bg-[#fffdf9] border border-[#e4dccf] overflow-hidden">
+              <div className="bg-[#f3ede2] border-b border-[#e4dccf] p-3 sm:p-4 flex items-center justify-center">
+                {ogImageFailed ? (
+                  <div
+                    role="img"
+                    aria-label={ogMeta.imageAlt}
+                    className="py-12 px-4 flex flex-col items-center justify-center gap-2 text-center"
+                  >
+                    <ImageOff
+                      className="w-5 h-5 text-[#6c6258]"
+                      aria-hidden="true"
+                    />
+                    <span className="text-sm font-semibold text-[#1f1a16]">
+                      톡톡펜 대표 공유 이미지
+                    </span>
+                  </div>
+                ) : (
+                  <img
+                    src={ogMeta.image}
+                    alt={ogMeta.imageAlt}
+                    referrerPolicy="no-referrer"
+                    onError={() => setOgImageFailed(true)}
+                    className="block w-auto h-auto max-w-full max-h-[240px] object-contain"
+                  />
+                )}
+              </div>
+
+              <div className="p-4 sm:p-5 space-y-1.5">
+                <p className="text-xs font-medium text-[#6c6258] truncate">
+                  {ogMeta.host || 'toktokpen'} · {ogMeta.siteName}
+                </p>
+                <h3 className="text-base sm:text-lg font-bold text-[#1f1a16] leading-snug">
+                  {ogMeta.title}
+                </h3>
+                <p className="text-sm text-[#4e463e] leading-relaxed">
+                  {ogMeta.description}
+                </p>
+              </div>
+            </article>
+
+            {/* 공유 안내 및 링크 복사 */}
+            <div className="md:col-span-5 flex flex-col items-start gap-4">
+              <p className="text-sm sm:text-[15px] text-[#4e463e] leading-relaxed">
+                카카오톡이나 SNS에 이 페이지 주소를 공유하면 왼쪽과 같은 오픈
+                그래프 미리보기 카드가 표시됩니다.
+              </p>
+
+              <button
+                type="button"
+                onClick={handleCopyShareUrl}
+                className="min-h-[48px] px-5 py-3 rounded-xl bg-[#fffdf9] hover:bg-[#f3ede2] active:scale-[0.99] text-[#1f1a16] border border-[#cfc5b5] text-sm sm:text-base font-semibold inline-flex items-center justify-center gap-2 transition-colors cursor-pointer whitespace-nowrap shrink-0"
+              >
+                {copyStatus === 'copied' ? (
+                  <Check
+                    className="w-4 h-4 text-[#c2410c] shrink-0"
+                    aria-hidden="true"
+                  />
+                ) : (
+                  <Copy className="w-4 h-4 shrink-0" aria-hidden="true" />
+                )}
+                <span>
+                  {copyStatus === 'copied'
+                    ? '주소가 복사되었습니다'
+                    : '페이지 링크 복사'}
+                </span>
+              </button>
+
+              {copyStatus === 'failed' && (
+                <p className="text-xs text-[#c2410c]">
+                  브라우저 주소창에서 주소를 직접 복사해 주세요.
+                </p>
+              )}
+            </div>
           </div>
         </section>
       </main>
