@@ -4,6 +4,13 @@
  */
 export const EXTERNAL_PURCHASE_URL = 'https://example.com/';
 
+/**
+ * 체험 신청 구글폼 연결 주소 (코드 한 곳에서 관리)
+ * 실제 구글폼 주소(예: https://docs.google.com/forms/d/e/.../viewform)로 교체해 사용할 수 있습니다.
+ */
+export const GOOGLE_FORM_APPLY_URL =
+  'https://docs.google.com/forms/d/1Ml_YVN4f61kBTwWKBLbElEa2FoZW6F-gX6OHkEOeqhI/edit';
+
 export function isValidHttpsUrl(rawUrl: string): boolean {
   const trimmed = rawUrl.trim();
   if (!trimmed) {
@@ -94,6 +101,17 @@ export const PRODUCT_DATA = {
   ],
 } as const;
 
+const EXPERIENCE_MAP_QUERY = '경기도 의왕시 계원대학로 28';
+
+export const EXPERIENCE_LOCATION = {
+  studioName: '톡톡 체험 스튜디오',
+  address: '경기도 의왕시 계원대학로 28, 305호',
+  mapQuery: EXPERIENCE_MAP_QUERY,
+  naverMapUrl: `https://map.naver.com/p/search/${encodeURIComponent(EXPERIENCE_MAP_QUERY)}`,
+  guideNote:
+    '도착 후 305호 안내 데스크에서 ‘톡톡펜 소리 카드 체험’을 말씀해 주세요.',
+} as const;
+
 export const EXPERIENCE_DATA = {
   title: '톡톡펜 소리 카드 체험',
   details: [
@@ -104,7 +122,7 @@ export const EXPERIENCE_DATA = {
     },
     {
       label: '체험 장소',
-      value: '톡톡 체험 스튜디오 (가상 장소)',
+      value: `${EXPERIENCE_LOCATION.studioName} (${EXPERIENCE_LOCATION.address})`,
     },
     {
       label: '참여 방법',

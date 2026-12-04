@@ -5,6 +5,7 @@ import {
   Copy,
   ExternalLink,
   ImageOff,
+  MapPin,
   Volume2,
   X,
   ZoomIn,
@@ -13,6 +14,7 @@ import {
   CARD_CHARACTER_IMAGE,
   EXPERIENCE_DATA,
   EXTERNAL_PURCHASE_URL,
+  GOOGLE_FORM_APPLY_URL,
   HARDWARE_IMAGE,
   OPEN_GRAPH_DATA,
   PEN_LINEUP_IMAGE,
@@ -24,6 +26,7 @@ import {BeforeAfterComparison} from './components/BeforeAfterComparison';
 import {BackgroundMusicBar} from './components/BackgroundMusicBar';
 import {TypingHeadline} from './components/TypingHeadline';
 import {FlipMenuCards} from './components/FlipMenuCards';
+import {ExperienceLocationModal} from './components/ExperienceLocationModal';
 
 function scrollToSection(sectionId: string) {
   const target = document.getElementById(sectionId);
@@ -106,6 +109,7 @@ const DEMO_TAP_PHRASES = [
 export default function App() {
   const [ogImageFailed, setOgImageFailed] = useState(false);
   const [activeAsset, setActiveAsset] = useState<VisualAsset | null>(null);
+  const [isLocationModalOpen, setIsLocationModalOpen] = useState(false);
   const [tapCount, setTapCount] = useState(0);
   const [copyStatus, setCopyStatus] = useState<'idle' | 'copied' | 'failed'>(
     'idle',
@@ -121,9 +125,17 @@ export default function App() {
   });
   const closeButtonRef = useRef<HTMLButtonElement | null>(null);
   const previousFocusRef = useRef<HTMLElement | null>(null);
+  const locationTriggerRef = useRef<HTMLElement | null>(null);
+
+  const openLocationModal = (trigger: HTMLElement | null) => {
+    locationTriggerRef.current = trigger;
+    setIsLocationModalOpen(true);
+  };
 
   const purchaseHref = EXTERNAL_PURCHASE_URL.trim();
   const hasValidPurchaseUrl = isValidHttpsUrl(purchaseHref);
+  const applyFormHref = GOOGLE_FORM_APPLY_URL.trim();
+  const hasValidApplyFormUrl = isValidHttpsUrl(applyFormHref);
 
   useEffect(() => {
     const currentUrl = window.location.origin + window.location.pathname;
@@ -306,7 +318,22 @@ export default function App() {
                     {item.label}
                   </dt>
                   <dd className="text-[15px] sm:text-base leading-relaxed text-[#2d2620]">
-                    {item.value}
+                    <p>{item.value}</p>
+                    {item.label === '체험 장소' && (
+                      <button
+                        type="button"
+                        onClick={(event) =>
+                          openLocationModal(event.currentTarget)
+                        }
+                        className="mt-2.5 min-h-[44px] px-3.5 py-2 rounded-xl bg-[#f3ede2] hover:bg-[#ebe2d2] border border-[#cfc5b5] text-xs sm:text-sm font-semibold text-[#1f1a16] inline-flex items-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap"
+                      >
+                        <MapPin
+                          className="w-4 h-4 text-[#c2410c] shrink-0"
+                          aria-hidden="true"
+                        />
+                        <span>체험 장소 안내 · 네이버 지도</span>
+                      </button>
+                    )}
                   </dd>
                 </div>
               ))}
@@ -452,8 +479,8 @@ export default function App() {
             </ol>
           </div>
 
-          {/* 제품 소개 아래: 구매처 보기 */}
-          <div className="mt-6 rounded-2xl bg-[#f3ede2] border border-[#e4dccf] p-5 sm:p-6">
+          {/* 제품 소개 아래: 왼쪽 구매처 보기 & 오른쪽 끝 신청하기 */}
+          <div className="mt-6 rounded-2xl bg-[#f3ede2] border border-[#e4dccf] p-5 sm:p-6 flex flex-col md:flex-row md:items-center md:justify-between gap-4">
             {hasValidPurchaseUrl ? (
               <div className="flex flex-col sm:flex-row sm:items-center gap-3 sm:gap-4">
                 <a
@@ -476,6 +503,26 @@ export default function App() {
             ) : (
               <p className="text-base font-semibold text-[#4e463e]">
                 구매처 링크를 준비 중입니다.
+              </p>
+            )}
+
+            {hasValidApplyFormUrl ? (
+              <a
+                href={applyFormHref}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="md:ml-auto min-h-[48px] px-5 py-3 rounded-xl bg-[#fffdf9] hover:bg-[#faf7f0] active:scale-[0.99] text-[#1f1a16] border border-[#cfc5b5] text-base font-semibold inline-flex items-center justify-center gap-2 transition-colors whitespace-nowrap shrink-0"
+              >
+                <span>신청하기</span>
+                <ExternalLink
+                  className="w-4 h-4 text-[#c2410c] shrink-0"
+                  aria-hidden="true"
+                />
+                <span className="sr-only"> (새 탭에서 구글폼 열림)</span>
+              </a>
+            ) : (
+              <p className="md:ml-auto text-sm font-semibold text-[#4e463e]">
+                신청 링크를 준비 중입니다.
               </p>
             )}
           </div>
@@ -638,6 +685,13 @@ export default function App() {
           </div>
         </div>
       )}
+      <ExperienceLocationModal
+        isOpen={isLocationModalOpen}
+        onClose={() => {
+          setIsLocationModalOpen(false);
+          locationTriggerRef.current?.focus();
+        }}
+      />
     </div>
   );
 }
