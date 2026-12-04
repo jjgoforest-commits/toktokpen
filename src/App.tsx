@@ -479,7 +479,7 @@ export default function App() {
             </ol>
           </div>
 
-          {/* 제품 소개 아래: 왼쪽 구매처 보기 & 오른쪽 끝 신청하기 */}
+          {/* 제품 소개 아래: 왼쪽 구매처 보기 & 오른쪽 끝 체험 신청하기 */}
           <div className="mt-6 rounded-2xl bg-[#f3ede2] border border-[#e4dccf] p-5 sm:p-6 flex flex-col md:flex-row md:items-center md:justify-between gap-4">
             {hasValidPurchaseUrl ? (
               <div className="flex flex-col sm:flex-row sm:items-center gap-3 sm:gap-4">
@@ -513,7 +513,7 @@ export default function App() {
                 rel="noopener noreferrer"
                 className="md:ml-auto min-h-[48px] px-5 py-3 rounded-xl bg-[#fffdf9] hover:bg-[#faf7f0] active:scale-[0.99] text-[#1f1a16] border border-[#cfc5b5] text-base font-semibold inline-flex items-center justify-center gap-2 transition-colors whitespace-nowrap shrink-0"
               >
-                <span>신청하기</span>
+                <span>체험 신청하기</span>
                 <ExternalLink
                   className="w-4 h-4 text-[#c2410c] shrink-0"
                   aria-hidden="true"
